@@ -7,13 +7,30 @@ st.title("⚙️ 設定")
 st.subheader("APIキー")
 if gemini_client.is_configured():
     st.success("Gemini APIキーが設定されています。")
+    if gemini_client.has_session_api_key():
+        st.caption("このブラウザセッションで入力したAPIキーを使用中です。")
+        if st.button("このセッションのAPIキーをクリア"):
+            gemini_client.clear_session_api_key()
+            st.rerun()
 else:
     st.error("Gemini APIキーが設定されていません。")
-    st.markdown(
-        "プロジェクト直下に `.env` ファイルを作成し、以下のように記述してください（`.env.example` を参考にしてください）。\n\n"
-        "```\nGEMINI_API_KEY=your_api_key_here\n```\n\n"
-        "設定後はアプリの再起動が必要です。"
-    )
+
+with st.form("settings_api_key_form"):
+    key_input = st.text_input("Gemini APIキーを入力（このセッションのみ有効）", type="password")
+    submitted = st.form_submit_button("設定する")
+if submitted:
+    if key_input.strip():
+        gemini_client.set_session_api_key(key_input)
+        st.success("APIキーを設定しました。")
+        st.rerun()
+    else:
+        st.error("APIキーを入力してください。")
+
+st.caption(
+    "ここで入力したキーはブラウザを閉じる・再読み込みすると失われます。"
+    "永続的に設定したい場合はプロジェクト直下の `.env` に `GEMINI_API_KEY=...` を記述してください"
+    "（`.env.example` を参考にしてください）。"
+)
 
 st.subheader("使用モデル")
 st.write(f"現在のデフォルトモデル: `{gemini_client.DEFAULT_MODEL}`")

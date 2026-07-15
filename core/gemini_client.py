@@ -21,7 +21,7 @@ class GeminiGenerationError(Exception):
 
 
 def _load_api_key() -> str | None:
-    key = os.environ.get("GEMINI_API_KEY")
+    key = st.session_state.get("gemini_api_key") or os.environ.get("GEMINI_API_KEY")
     return key if key else None
 
 
@@ -29,14 +29,31 @@ def is_configured() -> bool:
     return _load_api_key() is not None
 
 
+def set_session_api_key(api_key: str) -> None:
+    st.session_state["gemini_api_key"] = api_key.strip()
+
+
+def clear_session_api_key() -> None:
+    st.session_state.pop("gemini_api_key", None)
+
+
+def has_session_api_key() -> bool:
+    return bool(st.session_state.get("gemini_api_key"))
+
+
 @st.cache_resource
+def _build_client(api_key: str) -> genai.Client:
+    return genai.Client(api_key=api_key)
+
+
 def get_client() -> genai.Client:
     api_key = _load_api_key()
     if not api_key:
         raise GeminiConfigError(
-            "GEMINI_API_KEYが設定されていません。.envファイルを確認してください。"
+            "GEMINI_API_KEYが設定されていません。画面上部からAPIキーを入力するか、"
+            ".envファイルを確認してください。"
         )
-    return genai.Client(api_key=api_key)
+    return _build_client(api_key)
 
 
 def _build_config(

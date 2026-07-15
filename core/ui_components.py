@@ -28,13 +28,21 @@ def _format_dt(iso_str: str) -> str:
 
 
 def render_api_key_gate() -> bool:
-    if not gemini_client.is_configured():
-        st.warning(
-            "APIキーが設定されていません。プロジェクト直下に `.env` ファイルを作成し、"
-            "`GEMINI_API_KEY=...` を設定してください（`.env.example` を参考にしてください）。"
-        )
-        return False
-    return True
+    if gemini_client.is_configured():
+        return True
+
+    st.warning("APIキーが設定されていません。下記に入力するか、`.env` に `GEMINI_API_KEY` を設定してください。")
+    with st.form("api_key_gate_form"):
+        key_input = st.text_input("Gemini APIキー", type="password")
+        submitted = st.form_submit_button("設定する", type="primary")
+    if submitted:
+        if key_input.strip():
+            gemini_client.set_session_api_key(key_input)
+            st.rerun()
+        else:
+            st.error("APIキーを入力してください。")
+    st.caption("ここで入力したキーはブラウザのセッション中のみ保持されます。")
+    return False
 
 
 def render_generate_button(label: str = "生成する") -> bool:
